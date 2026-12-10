@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Maluti Bus</string>
+    <string name="sign_out">Sign out</string>
+    <string name="action_mark_arrived">Mark Arrived</string>
+</resources>

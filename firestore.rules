@@ -1,0 +1,170 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserSmartCard(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 60 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.cardNumber is string && data.cardNumber.size() >= 4 && data.cardNumber.size() <= 32 &&
+             data.expiryDate is string && data.expiryDate.size() >= 4 && data.expiryDate.size() <= 10 &&
+             data.tripsLeft is int && data.tripsLeft >= 0 && data.tripsLeft <= 10000 &&
+             (data.balanceAmount is float || data.balanceAmount is int) && data.balanceAmount >= 0 && data.balanceAmount <= 1000000 &&
+             data.points is int && data.points >= 0 && data.points <= 10000000 &&
+             data.homeStop is string && data.homeStop.size() <= 80 &&
+             data.workStop is string && data.workStop.size() <= 80 &&
+             data.alertsEnabled is bool &&
+             data.activeTripId is string && data.activeTripId.size() <= 128 &&
+             data.activeBusCode is string && data.activeBusCode.size() <= 24 &&
+             data.activeRouteLabel is string && data.activeRouteLabel.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isCardTransactionAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'tripsLeft', 'balanceAmount', 'points', 'activeTripId', 'activeBusCode', 'activeRouteLabel', 'updatedAt'
+      ]);
+    }
+
+    function isRoutePreferencesAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'holderName', 'homeStop', 'workStop', 'alertsEnabled', 'updatedAt'
+      ]);
+    }
+
+    function isValidTravelLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.busCode is string && data.busCode.size() >= 1 && data.busCode.size() <= 24 &&
+             data.routeName is string && data.routeName.size() >= 1 && data.routeName.size() <= 100 &&
+             data.departureStop is string && data.departureStop.size() >= 1 && data.departureStop.size() <= 80 &&
+             data.destinationStop is string && data.destinationStop.size() >= 1 && data.destinationStop.size() <= 80 &&
+             data.scheduledArrival is string && data.scheduledArrival.size() <= 32 &&
+             data.entryMethod in ['NFC', 'TAP', 'TOP_UP'] &&
+             data.status in ['BOARDED', 'ARRIVED', 'COMPLETED'] &&
+             data.tripsDelta is int && data.tripsDelta >= -10 && data.tripsDelta <= 1000 &&
+             (data.amountDelta is float || data.amountDelta is int) && data.amountDelta >= -100000 && data.amountDelta <= 100000 &&
+             data.pointsEarned is int && data.pointsEarned >= 0 && data.pointsEarned <= 10000 &&
+             data.arrivedAtLabel is string && data.arrivedAtLabel.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isMarkArrivedAction() {
+      return existing().status == 'BOARDED' &&
+             incoming().status == 'ARRIVED' &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'status', 'pointsEarned', 'arrivedAtLabel', 'updatedAt'
+             ]);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'holderName', 'email', 'cardNumber', 'expiryDate',
+                         'tripsLeft', 'balanceAmount', 'points', 'homeStop', 'workStop',
+                         'alertsEnabled', 'activeTripId', 'activeBusCode', 'activeRouteLabel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'holderName', 'email', 'cardNumber', 'expiryDate',
+                         'tripsLeft', 'balanceAmount', 'points', 'homeStop', 'workStop',
+                         'alertsEnabled', 'activeTripId', 'activeBusCode', 'activeRouteLabel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserSmartCard(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserSmartCard(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().email == existing().email &&
+                       incoming().cardNumber == existing().cardNumber &&
+                       incoming().expiryDate == existing().expiryDate &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isCardTransactionAction() || isRoutePreferencesAction());
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /travel_logs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(logId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'busCode', 'routeName', 'departureStop', 'destinationStop',
+                           'scheduledArrival', 'entryMethod', 'status', 'tripsDelta', 'amountDelta',
+                           'pointsEarned', 'arrivedAtLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'busCode', 'routeName', 'departureStop', 'destinationStop',
+                           'scheduledArrival', 'entryMethod', 'status', 'tripsDelta', 'amountDelta',
+                           'pointsEarned', 'arrivedAtLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTravelLog(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(logId) &&
+                         isOwner(userId) &&
+                         isValidTravelLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isMarkArrivedAction();
+
+        allow delete: if false;
+      }
+
+      match /rider_profile/{profileId} {
+        allow get, list: if isValidId(userId) && isValidId(profileId) && isOwner(userId);
+        allow create, update: if isValidId(userId) &&
+                                 isValidId(profileId) &&
+                                 isOwner(userId) &&
+                                 incoming().keys().hasAll([
+                                   'userId', 'phoneNumber', 'riderCategory', 'idNumber', 'emergencyContact', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'userId', 'phoneNumber', 'riderCategory', 'idNumber', 'emergencyContact', 'updatedAt'
+                                 ]) &&
+                                 incoming().userId == userId &&
+                                 incoming().phoneNumber is string && incoming().phoneNumber.size() <= 32 &&
+                                 incoming().riderCategory in ['Commuter', 'Student', 'Senior', 'Corporate'] &&
+                                 incoming().idNumber is string && incoming().idNumber.size() <= 40 &&
+                                 incoming().emergencyContact is string && incoming().emergencyContact.size() <= 80 &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "UserSmartCard": {
+      "title": "UserSmartCard",
+      "description": "Authenticated commuter smart card profile, trip balance, points, active trip reference, and Home/Work alert preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the cardholder." },
+        "holderName": { "type": "string", "description": "Display name printed on the smart card." },
+        "email": { "type": "string", "description": "Google account email of the cardholder." },
+        "cardNumber": { "type": "string", "description": "Maluti smart card number." },
+        "expiryDate": { "type": "string", "description": "Card expiration MM/YY." },
+        "tripsLeft": { "type": "integer", "description": "Remaining pre-paid bus trips." },
+        "balanceAmount": { "type": "number", "description": "Monetary value remaining on the smart card." },
+        "points": { "type": "integer", "description": "Loyalty points earned from rides and top-ups." },
+        "homeStop": { "type": "string", "description": "Preferred Home transit stop for bus alerts." },
+        "workStop": { "type": "string", "description": "Preferred Work transit stop for bus alerts." },
+        "alertsEnabled": { "type": "boolean", "description": "Whether upcoming Home/Work bus alerts are active." },
+        "activeTripId": { "type": "string", "description": "Document ID of the currently boarded travel log, or empty string." },
+        "activeBusCode": { "type": "string", "description": "Bus code of the currently boarded bus, or empty string." },
+        "activeRouteLabel": { "type": "string", "description": "Route description of the currently boarded bus, or empty string." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when card was created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": [
+        "userId",
+        "holderName",
+        "email",
+        "cardNumber",
+        "expiryDate",
+        "tripsLeft",
+        "balanceAmount",
+        "points",
+        "homeStop",
+        "workStop",
+        "alertsEnabled",
+        "activeTripId",
+        "activeBusCode",
+        "activeRouteLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TravelLog": {
+      "title": "TravelLog",
+      "description": "Immutable/lifecycle-locked transit boarding, arrival check-in, and ticket top-up record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "busCode": { "type": "string", "description": "Bus identifier or TOPUP marker." },
+        "routeName": { "type": "string", "description": "Human-readable transit route or top-up bundle." },
+        "departureStop": { "type": "string", "description": "Boarding stop or top-up channel." },
+        "destinationStop": { "type": "string", "description": "Destination stop or pass destination." },
+        "scheduledArrival": { "type": "string", "description": "Estimated arrival time label." },
+        "entryMethod": { "type": "string", "enum": ["NFC", "TAP", "TOP_UP"], "description": "How the event was recorded." },
+        "status": { "type": "string", "enum": ["BOARDED", "ARRIVED", "COMPLETED"], "description": "Current travel log status." },
+        "tripsDelta": { "type": "integer", "description": "Change in trip count (-1 for ride, +N for top-up)." },
+        "amountDelta": { "type": "number", "description": "Monetary value change." },
+        "pointsEarned": { "type": "integer", "description": "Loyalty points awarded." },
+        "arrivedAtLabel": { "type": "string", "description": "Formatted arrival confirmation label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when logged." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last status update." }
+      },
+      "required": [
+        "userId",
+        "busCode",
+        "routeName",
+        "departureStop",
+        "destinationStop",
+        "scheduledArrival",
+        "entryMethod",
+        "status",
+        "tripsDelta",
+        "amountDelta",
+        "pointsEarned",
+        "arrivedAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSmartCard" },
+      "description": "Authenticated user's Maluti Smart Card, balance, active ride state, and Home/Work route preferences."
+    },
+    "/users/{userId}/travel_logs/{logId}": {
+      "schema": { "$ref": "#/entities/TravelLog" },
+      "description": "Per-user subcollection of NFC/card bus rides, arrival confirmations, and trip top-ups."
+    }
+  }
+}

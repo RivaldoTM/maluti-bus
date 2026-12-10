@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Maluti Bus</string>
+    <string name="brand_subtitle">Local Transit Companion</string>
+    <string name="sign_in_headline">Ride Smarter Across Lesotho</string>
+    <string name="sign_in_body">Tap your 3D NFC transit pass, check in from your current location, top up trips, and manage your account.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_in_with_email">Sign in with Email</string>
+    <string name="tab_sign_in">Sign In</string>
+    <string name="tab_register">Register</string>
+    <string name="forgot_password_link">Forgot password?</string>
+    <string name="forgot_password_title">Reset Password</string>
+    <string name="send_reset_link">Send Reset Link</string>
+    <string name="create_account_title">Create Account</string>
+    <string name="sign_out">Sign out</string>
+    <string name="tab_pass">Pass</string>
+    <string name="tab_buses">Buses</string>
+    <string name="tab_account">Account</string>
+    <string name="action_top_up">Top Up</string>
+    <string name="action_nfc_scan">NFC Entry</string>
+    <string name="action_my_alerts">Settings</string>
+    <string name="action_mark_arrived">Mark Arrived</string>
+    <string name="action_board_bus">Tap In with NFC</string>
+    <string name="card_flip_hint">Tap or swipe card to flip</string>
+    <string name="nfc_ready_hint">Hold phone near bus NFC reader to tap in</string>
+    <string name="nfc_disabled_hint">NFC is turned off in device settings</string>
+    <string name="nfc_unavailable_hint">No NFC antenna detected on this device</string>
+    <string name="notification_channel_name">Upcoming Bus Alerts</string>
+    <string name="notification_channel_desc">Alerts for upcoming Maluti buses on your Home and Work routes.</string>
+</resources>

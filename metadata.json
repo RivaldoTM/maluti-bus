@@ -1,0 +1,6 @@
+{
+  "name": "Maluti Bus",
+  "description": "Local transit companion for Maluti Bus Service with a 3D NFC smart card, trip top-ups, live bus schedules, whereabouts, arrival check-in, and route alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
