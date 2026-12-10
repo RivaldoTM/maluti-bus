@@ -5,26 +5,40 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       groups:
-        - google_play # Defined in Codemagic UI
+        - google_play
       vars:
-        PACKAGE_NAME: "com.example.malutibus"
+        PACKAGE_NAME: "com.aistudio.malutibus.kqvxrm"
     scripts:
       - name: Set Android SDK location
         script: | 
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
       - name: Build Android release
         script: | 
-          ./gradlew :composeApp:bundleRelease
+          LATEST_GOOGLE_PLAY_BUILD_NUMBER=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME")
+          if [ -z $LATEST_GOOGLE_PLAY_BUILD_NUMBER ]; then
+              # fallback to Codemagic build number if not found on Play Store
+              UPDATED_BUILD_NUMBER=$BUILD_NUMBER
+          else
+              UPDATED_BUILD_NUMBER=$(($LATEST_GOOGLE_PLAY_BUILD_NUMBER + 1))
+          fi
+          chmod +x gradlew
+          ./gradlew :app:bundleRelease \
+            -PversionCode=$UPDATED_BUILD_NUMBER \
+            -PversionName=1.0.$UPDATED_BUILD_NUMBER
     artifacts:
-      - composeApp/build/outputs/**/*.aab
-      - composeApp/build/outputs/**/*.apk
+      - app/build/outputs/**/*.aab
+      - app/build/outputs/**/*.apk
     publishing:
       email:
         recipients:
-          - rivaldo@example.com # Update this to your email
+          - rivaldo@example.com
         notify:
           success: true
           failure: true
+      google_play:
+        credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true
 
   ios-workflow:
     name: iOS Release Build
@@ -34,22 +48,23 @@ workflows:
       vars:
         XCODE_PROJECT: "iosApp/iosApp.xcodeproj"
         XCODE_SCHEME: "iosApp"
+        BUNDLE_ID: "com.example.malutibus"
     scripts:
-      - name: Install Pods (if any)
+      - name: Set up permissions
         script: |
-          # cd iosApp && pod install
+          chmod +x gradlew
       - name: Build iOS App
         script: |
           # This builds the KMP framework and the iOS App
           xcode-project build-ipa \
-            --project "$XCODE_PROJECT" \
+            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa
     publishing:
       email:
         recipients:
-          - rivaldo@example.com # Update this to your email
+          - rivaldo@example.com
         notify:
           success: true
           failure: true
