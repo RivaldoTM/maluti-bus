@@ -1,44 +1,23 @@
 workflows:
   android-workflow:
-    name: Android Release Build
+    name: Android Debug Build
     max_build_duration: 120
     instance_type: mac_mini_m2
     environment:
-      groups:
-        - google_play
       vars:
         PACKAGE_NAME: "com.aistudio.malutibus.kqvxrm"
     scripts:
       - name: Set Android SDK location
-        script: | 
+        script: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
-      - name: Build Android release
-        script: | 
-          LATEST_GOOGLE_PLAY_BUILD_NUMBER=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME")
-          if [ -z $LATEST_GOOGLE_PLAY_BUILD_NUMBER ]; then
-              # fallback to Codemagic build number if not found on Play Store
-              UPDATED_BUILD_NUMBER=$BUILD_NUMBER
-          else
-              UPDATED_BUILD_NUMBER=$(($LATEST_GOOGLE_PLAY_BUILD_NUMBER + 1))
-          fi
-          chmod +x gradlew
-          ./gradlew :app:bundleRelease \
-            -PversionCode=$UPDATED_BUILD_NUMBER \
-            -PversionName=1.0.$UPDATED_BUILD_NUMBER
+      - name: Build Android debug apps
+        script: |
+          ./gradlew :composeApp:assembleDebug :app:assembleDebug
     artifacts:
-      - app/build/outputs/**/*.aab
+      - composeApp/build/outputs/**/*.apk
+      - composeApp/build/outputs/**/*.aab
       - app/build/outputs/**/*.apk
-    publishing:
-      email:
-        recipients:
-          - rivaldo@example.com
-        notify:
-          success: true
-          failure: true
-      google_play:
-        credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
-        track: internal
-        submit_as_draft: true
+      - app/build/outputs/**/*.aab
 
   ios-workflow:
     name: iOS Release Build
@@ -48,23 +27,11 @@ workflows:
       vars:
         XCODE_PROJECT: "iosApp/iosApp.xcodeproj"
         XCODE_SCHEME: "iosApp"
-        BUNDLE_ID: "com.example.malutibus"
     scripts:
-      - name: Set up permissions
+      - name: Build iOS app
         script: |
-          chmod +x gradlew
-      - name: Build iOS App
-        script: |
-          # This builds the KMP framework and the iOS App
           xcode-project build-ipa \
-            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
+            --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa
-    publishing:
-      email:
-        recipients:
-          - rivaldo@example.com
-        notify:
-          success: true
-          failure: true

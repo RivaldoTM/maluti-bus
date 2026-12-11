@@ -22,7 +22,7 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Maluti Bus"
+rootProject.name = "MalutiBus"
 
 include(":app")
 include(":composeApp")

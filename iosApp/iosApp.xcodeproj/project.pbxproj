@@ -62,7 +62,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4C3B1D3428C7A58E007B6A1A /* Build configuration list for PBXNativeTarget "iosApp" */;
 			buildPhases = (
-				4C3B1D3D28C7A58E007B6A1A /* ShellScript */,
 				4C3B1D2228C7A58E007B6A1A /* Sources */,
 				4C3B1D2328C7A58E007B6A1A /* Frameworks */,
 				4C3B1D2428C7A58E007B6A1A /* Resources */,
@@ -117,27 +116,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* END PBXResourcesBuildPhase section */
-
-/* BEGIN PBXShellScriptBuildPhase section */
-		4C3B1D3D28C7A58E007B6A1A /* ShellScript */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Compile Kotlin Framework";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "cd \"$SRCROOT/..\"\n./gradlew :composeApp:embedAndSignAppleFrameworkForXcode";
-		};
-/* END PBXShellScriptBuildPhase section */
 
 /* BEGIN PBXSourcesBuildPhase section */
 		4C3B1D2228C7A58E007B6A1A /* Sources */ = {
